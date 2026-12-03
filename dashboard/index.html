@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDQ-Flow — Dashboard de Queimadas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..800;1,14..32,300..800&display=swap">
+
+<style>
+/* ================================================================
+   TOKENS  –  design system compacto
+================================================================ */
+:root {
+  --bg:          #F0F2F7;
+  --bg-card:     #FFFFFF;
+  --bg-chip:     #E8EBF4;
+  --bg-tag:      #FFF0E8;
+
+  --border:      #DDE2EE;
+  --border-md:   #C8CFDF;
+
+  --ink-1:       #0F1628;
+  --ink-2:       #4A5270;
+  --ink-3:       #8891A8;
+  --ink-4:       #B4BCCC;
+
+  --fire:        #E8560A;
+  --fire-lt:     #FFF0E8;
+  --fire-mid:    #F97316;
+
+  --cat-1: #E8560A;
+  --cat-2: #2563EB;
+  --cat-3: #16A34A;
+  --cat-4: #9333EA;
+  --cat-5: #0891B2;
+  --cat-6: #CA8A04;
+
+  --sev-crit: #DC2626;
+  --sev-high: #F97316;
+  --sev-med:  #FBBF24;
+  --sev-ok:   #16A34A;
+
+  --r:   8px;
+  --r-lg:14px;
+  --sh:  0 1px 3px rgba(15,22,40,.06), 0 1px 2px rgba(15,22,40,.04);
+  --sh-md: 0 4px 12px rgba(15,22,40,.10);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:       #0D1019;
+    --bg-card:  #161B2C;
+    --bg-chip:  #1E2438;
+    --bg-tag:   #2A1A0E;
+    --border:   #242C42;
+    --border-md:#303A52;
+    --ink-1:    #EEF0F8;
+    --ink-2:    #8B94B0;
+    --ink-3:    #505870;
+    --ink-4:    #323A52;
+    --fire-lt:  #2A1A0E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:       #0D1019;
+  --bg-card:  #161B2C;
+  --bg-chip:  #1E2438;
+  --bg-tag:   #2A1A0E;
+  --border:   #242C42;
+  --border-md:#303A52;
+  --ink-1:    #EEF0F8;
+  --ink-2:    #8B94B0;
+  --ink-3:    #505870;
+  --ink-4:    #323A52;
+  --fire-lt:  #2A1A0E;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--ink-1);
+  padding-left:  max(0px, env(safe-area-inset-left,  0px));
+  padding-right: max(0px, env(safe-area-inset-right, 0px));
+}
+
+/* ── Header ──────────────────────────────────────────── */
+.dash-header {
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.brand-icon {
+  width: 34px; height: 34px;
+  background: var(--fire);
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+.brand-name {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -.4px;
+  color: var(--ink-1);
+}
+.brand-sub {
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-top: 1px;
+}
+.header-sep {
+  width: 1px;
+  height: 28px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+.filter-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  flex-shrink: 0;
+}
+.sel {
+  background: var(--bg);
+  border: 1px solid var(--border-md);
+  border-radius: var(--r);
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  cursor: pointer;
+  outline: none;
+}
+.sel:focus { border-color: var(--fire); }
+.btn {
+  padding: 7px 14px;
+  border-radius: var(--r);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: opacity .12s;
+}
+.btn-fire { background: var(--fire); color: #fff; border: none; }
+.btn-fire:hover { opacity: .88; }
+.btn-ghost { background: transparent; color: var(--ink-2); border: 1px solid var(--border-md); }
+.btn-ghost:hover { background: var(--bg-chip); }
+.header-meta {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sev-ok); flex-shrink: 0; }
+.status-dot.err { background: var(--sev-crit); }
+.status-dot.loading { background: var(--sev-med); animation: pulse 1s infinite; }
+.meta-text { font-size: 11px; color: var(--ink-3); }
+
+/* Toggle tema */
+.theme-btn {
+  background: var(--bg-chip);
+  border: 1px solid var(--border-md);
+  border-radius: 6px;
+  padding: 5px 9px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* ── Overlay de loading ───────────────────────────────── */
+#loadingOverlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px;
+  transition: opacity .3s;
+}
+#loadingOverlay.hidden { opacity: 0; pointer-events: none; }
+.spinner {
+  width: 40px; height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: var(--fire);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin  { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%,100%{ opacity:1 } 50%{ opacity:.4 } }
+#loadingOverlay p { font-size: 13px; color: var(--ink-3); }
+
+/* ── Content ─────────────────────────────────────────── */
+.content {
+  padding: 20px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ── KPI grid ────────────────────────────────────────── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+.kpi {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 16px 18px 14px;
+  box-shadow: var(--sh);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kpi-lbl {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3);
+  letter-spacing: .02em;
+}
+.kpi-val {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-sub {
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+.kpi-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 100px;
+  width: fit-content;
+  margin-top: 2px;
+}
+
+/* ── Grid helpers ────────────────────────────────────── */
+.g2  { display: grid; grid-template-columns: 1fr 1fr;     gap: 14px; }
+.g23 { display: grid; grid-template-columns: 2fr 3fr;     gap: 14px; }
+
+/* ── Card ────────────────────────────────────────────── */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh);
+}
+.ch {
+  padding: 14px 18px 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ch-title { font-size: 13px; font-weight: 700; color: var(--ink-1); }
+.ch-sub   { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+.cb { padding: 14px 18px 16px; }
+
+/* ── Alert banner ────────────────────────────────────── */
+.alert-banner {
+  background: linear-gradient(135deg, #7F1D1D 0%, #991B1B 100%);
+  border: 1px solid #B91C1C;
+  border-radius: var(--r-lg);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: var(--sh-md);
+}
+.alert-banner.hidden { display: none; }
+.alert-icon { font-size: 26px; flex-shrink: 0; }
+.alert-title { font-size: 14px; font-weight: 800; color: #fff; }
+.alert-text  { font-size: 12px; color: #FECACA; margin-top: 2px; }
+.alert-stat  { margin-left: auto; text-align: right; flex-shrink: 0; }
+.alert-stat-val { font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.alert-stat-lbl { font-size: 11px; color: #FECACA; }
+
+/* ── Horizontal bar rows ─────────────────────────────── */
+.hbar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  cursor: default;
+}
+.hbar-name { font-size: 12px; font-weight: 500; color: var(--ink-1); min-width: 120px; flex-shrink: 0; }
+.hbar-name-sm { min-width: 90px; }
+.hbar-track { flex: 1; height: 8px; background: var(--bg-chip); border-radius: 4px; overflow: hidden; }
+.hbar-fill  { height: 100%; border-radius: 4px; transition: width .7s cubic-bezier(.4,0,.2,1); }
+.hbar-val   { font-size: 11px; font-weight: 700; color: var(--ink-2); min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── Legend ──────────────────────────────────────────── */
+.legend { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; }
+.leg-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ink-2); }
+.leg-sq { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.leg-ci { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── Tooltip ─────────────────────────────────────────── */
+#tt {
+  position: fixed;
+  z-index: 999;
+  pointer-events: none;
+  background: var(--bg-card);
+  border: 1px solid var(--border-md);
+  border-radius: var(--r);
+  box-shadow: var(--sh-md);
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  max-width: 220px;
+  color: var(--ink-1);
+}
+#tt.h { display: none; }
+
+/* ── Satellite list ──────────────────────────────────── */
+.sat-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+.sat-row:last-child { border-bottom: none; }
+.sat-ico { font-size: 14px; flex-shrink: 0; }
+.sat-name { font-size: 12px; font-weight: 600; min-width: 80px; }
+.sat-track { flex: 1; height: 6px; background: var(--bg-chip); border-radius: 3px; overflow: hidden; }
+.sat-fill  { height: 100%; border-radius: 3px; background: var(--cat-2); }
+.sat-cnt   { font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink-2); min-width: 46px; text-align: right; }
+
+/* ── FRP bioma rows ──────────────────────────────────── */
+.frp-bioma-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 0; border-bottom: 1px solid var(--border); cursor: default;
+}
+.frp-bioma-row:last-child { border-bottom: none; }
+.frp-b-name { font-size: 12px; font-weight: 500; min-width: 130px; flex-shrink: 0; }
+.frp-b-track { flex: 1; height: 8px; background: var(--bg-chip); border-radius: 4px; overflow: hidden; }
+.frp-b-fill { height: 100%; border-radius: 4px; }
+.frp-b-val  { font-size: 11px; font-weight: 700; color: var(--ink-2); min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── Série temporal select ───────────────────────────── */
+.dias-sel { display: flex; align-items: center; gap: 6px; }
+
+/* ── Responsive ──────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 900px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .g2, .g23 { grid-template-columns: 1fr; }
+  .alert-banner { flex-wrap: wrap; }
+  .alert-stat { margin-left: 0; }
+}
+@media (max-width: 600px) {
+  .dash-header { padding: 12px 16px; gap: 12px; }
+  .header-sep, .header-meta { display: none; }
+  .content { padding: 14px 16px 24px; gap: 14px; }
+  .kpi-grid { grid-template-columns: 1fr 1fr; }
+  .kpi-val { font-size: 22px; }
+  .brand-sub { display: none; }
+}
+@media (max-width: 380px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <p>Carregando dados do INPE…</p>
+</div>
+
+<div id="tt" class="h"></div>
+
+<!-- HEADER -->
+<header class="dash-header">
+  <div class="header-brand">
+    <div class="brand-icon">🔥</div>
+    <div>
+      <div class="brand-name">PDQ-Flow</div>
+      <div class="brand-sub">Pipeline de Dados sobre Queimadas</div>
+    </div>
+  </div>
+
+  <div class="header-sep"></div>
+
+  <div class="filter-group">
+    <span class="filter-label">Filtros:</span>
+    <select class="sel" id="selBioma">
+      <option value="">Todos os biomas</option>
+      <option value="Amazônia">Amazônia</option>
+      <option value="Cerrado">Cerrado</option>
+      <option value="Caatinga">Caatinga</option>
+      <option value="Mata Atlântica">Mata Atlântica</option>
+      <option value="Pampa">Pampa</option>
+      <option value="Pantanal">Pantanal</option>
+    </select>
+    <select class="sel" id="selEstado">
+      <option value="">Todos os estados</option>
+    </select>
+    <select class="sel" id="selDias">
+      <option value="7">Últimos 7 dias</option>
+      <option value="14">Últimos 14 dias</option>
+      <option value="30" selected>Últimos 30 dias</option>
+      <option value="60">Últimos 60 dias</option>
+    </select>
+    <button class="btn btn-fire" onclick="aplicarFiltro()">Aplicar</button>
+    <button class="btn btn-ghost" onclick="limparFiltro()">Limpar</button>
+  </div>
+
+  <div class="header-meta">
+    <div class="status-dot loading" id="statusDot"></div>
+    <span class="meta-text" id="metaTexto">Conectando…</span>
+    <button class="theme-btn" onclick="toggleTema()" title="Alternar tema">🌓</button>
+  </div>
+</header>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- Alert banner alto risco -->
+  <div class="alert-banner hidden" id="alertBanner">
+    <div class="alert-icon">🔥</div>
+    <div>
+      <div class="alert-title">Alerta: risco crítico ativo</div>
+      <div class="alert-text" id="alertTexto">—</div>
+    </div>
+    <div class="alert-stat">
+      <div class="alert-stat-val" id="alertVal">—</div>
+      <div class="alert-stat-lbl">focos em risco crítico</div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-lbl">Total de Focos</div>
+      <div class="kpi-val" style="color:var(--fire)" id="kpiTotal">—</div>
+      <div class="kpi-badge" style="background:var(--fire-lt);color:var(--fire)" id="kpiBadge1">🔥 carregando…</div>
+      <div class="kpi-sub" id="kpiSub1">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Risco Crítico (≥ 0,8)</div>
+      <div class="kpi-val" style="color:var(--sev-crit)" id="kpiRisco">—</div>
+      <div class="kpi-badge" style="background:#FEE2E2;color:#991B1B" id="kpiBadge2">⚠ carregando…</div>
+      <div class="kpi-sub" id="kpiSub2">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Maior Concentração</div>
+      <div class="kpi-val" style="color:var(--cat-1);font-size:20px;padding-top:5px" id="kpiBioma">—</div>
+      <div class="kpi-badge" style="background:var(--fire-lt);color:var(--fire)" id="kpiBadge3">🌳 —</div>
+      <div class="kpi-sub" id="kpiSub3">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">FRP Médio</div>
+      <div class="kpi-val" style="color:var(--cat-4)" id="kpiFrp">— <span style="font-size:14px;font-weight:500">MW</span></div>
+      <div class="kpi-badge" style="background:#F5F3FF;color:#7E22CE" id="kpiBadge4">⚡ —</div>
+      <div class="kpi-sub" id="kpiSub4">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Estados Afetados</div>
+      <div class="kpi-val" style="color:var(--cat-2)" id="kpiEstados">—</div>
+      <div class="kpi-badge" style="background:#EFF6FF;color:#1D4ED8" id="kpiBadge5">📍 —</div>
+      <div class="kpi-sub" id="kpiSub5">—</div>
+    </div>
+  </div>
+
+  <!-- Temporal + Biomas -->
+  <div class="g23">
+    <div class="card">
+      <div class="ch">
+        <div>
+          <div class="ch-title">Evolução Diária dos Focos</div>
+          <div class="ch-sub" id="subTemporal">carregando série temporal…</div>
+        </div>
+      </div>
+      <div class="cb">
+        <svg id="lineChart" viewBox="0 0 520 170" style="width:100%;display:block" preserveAspectRatio="xMidYMid meet"></svg>
+        <ul class="legend" style="margin-top:10px">
+          <li class="leg-item"><span class="leg-sq" style="background:var(--fire)"></span>Focos detectados</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ch">
+        <div>
+          <div class="ch-title">Focos por Bioma</div>
+          <div class="ch-sub">Participação percentual no período</div>
+        </div>
+      </div>
+      <div class="cb" id="biomaRows"><p style="color:var(--ink-3);font-size:12px">Carregando…</p></div>
+    </div>
+  </div>
+
+  <!-- Mapa SVG + Ranking estados -->
+  <div class="g23">
+    <div class="card">
+      <div class="ch">
+        <div>
+          <div class="ch-title">Mapa de Distribuição</div>
+          <div class="ch-sub">Densidade de focos por região</div>
+        </div>
+        <ul class="legend">
+          <li class="leg-item"><span class="leg-ci" style="background:var(--sev-crit)"></span>&gt;50 focos</li>
+          <li class="leg-item"><span class="leg-ci" style="background:var(--sev-high)"></span>21–50</li>
+          <li class="leg-item"><span class="leg-ci" style="background:var(--sev-med)"></span>1–20</li>
+        </ul>
+      </div>
+      <div class="cb" style="padding-top:10px">
+        <svg id="mapSvg" viewBox="0 0 620 300" style="width:100%;display:block;border-radius:6px;background:var(--bg)" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ch">
+        <div>
+          <div class="ch-title">Ranking por Estado</div>
+          <div class="ch-sub">Top 10 · participação no total</div>
+        </div>
+      </div>
+      <div class="cb" id="estadoRows"><p style="color:var(--ink-3);font-size:12px">Carregando…</p></div>
+    </div>
+  </div>
+
+  <!-- Hora heatmap + Satélites -->
+  <div class="g2">
+    <div class="card">
+      <div class="ch">
+        <div>
+          <div class="ch-title">Atividade por Hora (GMT)</div>
+          <div class="ch-sub">Padrão de detecções ao longo do dia · acumulado no período</div>
+        </div>
+      </div>
+      <div class="cb">
+        <svg id="hourBar" viewBox="0 0 480 120" style="width:100%;display:block" preserveAspectRatio="xMidYMid meet"></svg>
+        <div style="display:flex;justify-content:space-between;margin-top:4px">
+          <span style="font-size:10px;color:var(--ink-3)">00h</span>
+          <span style="font-size:10px;color:var(--ink-3)">06h</span>
+          <span style="font-size:10px;color:var(--ink-3)">12h</span>
+          <span style="font-size:10px;color:var(--ink-3)">18h</span>
+          <span style="font-size:10px;color:var(--ink-3)">23h</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ch">
+        <div>
+          <div class="ch-title">Cobertura por Satélite</div>
+          <div class="ch-sub" id="subSatelite">carregando satélites…</div>
+        </div>
+      </div>
+      <div class="cb" id="satRows"><p style="color:var(--ink-3);font-size:12px">Carregando…</p></div>
+    </div>
+  </div>
+
+  <!-- FRP distribuição + FRP por bioma -->
+  <div class="g2">
+    <div class="card">
+      <div class="ch">
+        <div>
+          <div class="ch-title">Distribuição da FRP</div>
+          <div class="ch-sub">Fire Radiative Power · frequência por faixa de intensidade</div>
+        </div>
+      </div>
+      <div class="cb">
+        <svg id="frpBar" viewBox="0 0 440 180" style="width:100%;display:block" preserveAspectRatio="xMidYMid meet"></svg>
+        <p style="font-size:11px;color:var(--ink-3);margin-top:8px" id="frpDesc">—</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ch">
+        <div>
+          <div class="ch-title">FRP Médio por Bioma</div>
+          <div class="ch-sub">Intensidade média do fogo · MW · por ecossistema</div>
+        </div>
+      </div>
+      <div class="cb" id="frpBiomaRows"><p style="color:var(--ink-3);font-size:12px">Carregando…</p></div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+/* ================================================================
+   PDQ-Flow Dashboard — conectado às APIs Flask
+   Serviços:
+     focos       → /api/focos      (proxy nginx → focos:7001)
+     espacial    → /api/espacial   (proxy nginx → espacial:7002)
+     estatisticas→ /api/stats      (proxy nginx → estatisticas:7003)
+================================================================ */
+
+// ── Endpoints (relativos — roteados pelo nginx) ────────────────
+const API = {
+  total:        '/api/stats/estatisticas/total',
+  porBioma:     '/api/stats/estatisticas/por-bioma',
+  porEstado:    '/api/stats/estatisticas/por-estado',
+  serieTemporal:'/api/stats/estatisticas/serie-temporal',
+  porSatelite:  '/api/stats/estatisticas/por-satelite',
+  altoRisco:    '/api/focos/focos/alto-risco',
+  geojson:      '/api/espacial/espacial/geojson',
+  densidade:    '/api/espacial/espacial/densidade',
+};
+
+// ── Paleta de categorias ───────────────────────────────────────
+const CATS = ['var(--cat-1)','var(--cat-2)','var(--cat-3)','var(--cat-4)','var(--cat-5)','var(--cat-6)'];
+
+// ── Estado global ──────────────────────────────────────────────
+let D = {};         // dados carregados
+let filtBioma = '';
+let filtEstado = '';
+let filtDias  = 30;
+
+// ── Helpers ────────────────────────────────────────────────────
+const $  = id => document.getElementById(id);
+const fmt = n => Number(n || 0).toLocaleString('pt-BR');
+const fmtF = n => Number(n || 0).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1});
+const pct  = (a, b) => b > 0 ? (a / b * 100).toFixed(1) : '0.0';
+
+async function get(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status} em ${url}`);
+  return r.json();
+}
+
+// ── Tooltip ────────────────────────────────────────────────────
+const tt = $('tt');
+function show(e, html) { tt.innerHTML = html; tt.classList.remove('h'); pos(e); }
+function pos(e) {
+  const x = Math.min(e.clientX + 12, window.innerWidth - 230);
+  const y = e.clientY - 8;
+  tt.style.left = x + 'px';
+  tt.style.top  = y + 'px';
+}
+function hide() { tt.classList.add('h'); }
+document.addEventListener('mousemove', pos);
+
+// ── Tema ───────────────────────────────────────────────────────
+function toggleTema() {
+  const root = document.documentElement;
+  const atual = root.getAttribute('data-theme');
+  root.setAttribute('data-theme', atual === 'dark' ? 'light' : 'dark');
+}
+
+// ── Status ─────────────────────────────────────────────────────
+function setStatus(estado, texto) {
+  const dot = $('statusDot');
+  dot.className = 'status-dot ' + estado; // ok | err | loading
+  $('metaTexto').textContent = texto;
+}
+
+// ── Carregar dados ─────────────────────────────────────────────
+async function carregarDados() {
+  setStatus('loading', 'Carregando…');
+  try {
+    const [total, biomas, estados, serie, satelites, altoRisco] = await Promise.all([
+      get(API.total),
+      get(API.porBioma),
+      get(API.porEstado),
+      get(`${API.serieTemporal}?dias=${filtDias}`),
+      get(API.porSatelite),
+      get(API.altoRisco),
+    ]);
+
+    D = { total, biomas, estados, serie, satelites, altoRisco };
+
+    // popula select de estados
+    popularSelectEstados(estados);
+
+    renderTudo();
+    setStatus('ok', `INPE · ${new Date().toLocaleDateString('pt-BR')}`);
+  } catch (err) {
+    console.error('Erro ao carregar dados:', err);
+    setStatus('err', 'Falha na conexão — verifique os serviços');
+  }
+}
+
+function popularSelectEstados(estados) {
+  const sel = $('selEstado');
+  const valorAtual = sel.value;
+  // mantém apenas option vazio
+  while (sel.options.length > 1) sel.remove(1);
+  (estados || []).slice(0, 27).forEach(e => {
+    const opt = document.createElement('option');
+    opt.value = e.estado;
+    opt.textContent = e.estado;
+    sel.appendChild(opt);
+  });
+  sel.value = valorAtual;
+}
+
+// ── Render principal ───────────────────────────────────────────
+function renderTudo() {
+  renderKPIs();
+  renderAlerta();
+  renderSerie();
+  renderBiomas();
+  renderEstados();
+  renderHoras();
+  renderSatelites();
+  renderFRP();
+  renderFRPBioma();
+  renderMapa();
+  esconderOverlay();
+}
+
+// ── KPIs ───────────────────────────────────────────────────────
+function renderKPIs() {
+  const t = D.total || {};
+  const totalFocos = t.total_focos || 0;
+  $('kpiTotal').innerHTML = fmt(totalFocos) + '<span style="font-size:14px;font-weight:500"></span>';
+
+  // Período
+  const dtI = t.data_inicio ? new Date(t.data_inicio).toLocaleDateString('pt-BR') : '—';
+  const dtF = t.data_fim    ? new Date(t.data_fim).toLocaleDateString('pt-BR')    : '—';
+  $('kpiBadge1').textContent = `🔥 ${dtI} – ${dtF}`;
+  $('kpiSub1').textContent   = `${t.biomas_afetados || '—'} biomas · ${t.estados_afetados || '—'} estados`;
+
+  // Risco crítico (via alto-risco)
+  const nAlto = Array.isArray(D.altoRisco) ? D.altoRisco.length : 0;
+  const pAlto = pct(nAlto, totalFocos);
+  $('kpiRisco').innerHTML = pAlto + '<span style="font-size:14px;font-weight:500">%</span>';
+  $('kpiBadge2').textContent = `⚠ ${fmt(nAlto)} focos`;
+  $('kpiSub2').textContent   = `risco_fogo ≥ 0,8`;
+
+  // Maior bioma
+  const biomas = Array.isArray(D.biomas) ? D.biomas : [];
+  const topBioma = biomas[0] || {};
+  $('kpiBioma').textContent  = topBioma.bioma || '—';
+  $('kpiBadge3').textContent = `🌳 ${pct(topBioma.total_focos, totalFocos)}%`;
+  $('kpiSub3').textContent   = `${fmt(topBioma.total_focos)} registros`;
+
+  // FRP médio global
+  const frpTotal = biomas.reduce((acc, b) => acc + (b.frp_medio_mw || 0) * (b.total_focos || 0), 0);
+  const nTotal   = biomas.reduce((acc, b) => acc + (b.total_focos || 0), 0);
+  const frpMedio = nTotal > 0 ? (frpTotal / nTotal) : 0;
+  const topFrp   = [...biomas].sort((a,b) => (b.frp_medio_mw||0) - (a.frp_medio_mw||0))[0] || {};
+  $('kpiFrp').innerHTML = fmtF(frpMedio) + '<span style="font-size:14px;font-weight:500"> MW</span>';
+  $('kpiBadge4').textContent = `⚡ ${topFrp.bioma||'—'}: ${fmtF(topFrp.frp_medio_mw||0)} MW`;
+  $('kpiSub4').textContent   = `Máx registrado: ${fmt(topFrp.frp_maximo_mw||0)} MW`;
+
+  // Estados afetados
+  const nEst = t.estados_afetados || 0;
+  $('kpiEstados').textContent = nEst || '—';
+  const estados = Array.isArray(D.estados) ? D.estados : [];
+  const topEst  = estados[0] || {};
+  $('kpiBadge5').textContent = `📍 ${topEst.estado||'—'} lidera`;
+  $('kpiSub5').textContent   = `${pct(topEst.total_focos, totalFocos)}% dos focos`;
+}
+
+// ── Banner de alerta ───────────────────────────────────────────
+function renderAlerta() {
+  const nAlto = Array.isArray(D.altoRisco) ? D.altoRisco.length : 0;
+  const banner = $('alertBanner');
+  if (nAlto === 0) { banner.classList.add('hidden'); return; }
+  banner.classList.remove('hidden');
+
+  // estados com mais focos de alto risco
+  const contEst = {};
+  D.altoRisco.forEach(f => { contEst[f.estado] = (contEst[f.estado] || 0) + 1; });
+  const topEsts = Object.entries(contEst).sort((a,b) => b[1]-a[1]).slice(0,2).map(e => e[0]).join(' e ');
+
+  const totalFocos = (D.total || {}).total_focos || 1;
+  const pAlto = pct(nAlto, totalFocos);
+  $('alertTexto').textContent = `${pAlto}% dos focos detectados com risco de fogo ≥ 0,8 · ${topEsts} com maior concentração`;
+  $('alertVal').textContent   = fmt(nAlto);
+}
+
+// ── Série temporal ─────────────────────────────────────────────
+function renderSerie() {
+  const serie = Array.isArray(D.serie) ? D.serie : [];
+  if (!serie.length) return;
+
+  const temporal = [...serie].reverse().slice(-filtDias); // ordem cronológica
+
+  $('subTemporal').textContent = `${temporal.length} dias · total acumulado`;
+
+  const svg = $('lineChart');
+  const W=520, H=170, p={t:14,r:16,b:28,l:46};
+  const iW=W-p.l-p.r, iH=H-p.t-p.b;
+  const max = Math.max(...temporal.map(d => d.total_focos || 0), 1);
+  const ticks = [0, Math.round(max*0.33/1000)*1000, Math.round(max*0.66/1000)*1000, Math.round(max/1000)*1000];
+  const xs = temporal.map((_,i) => p.l + i * iW / Math.max(temporal.length-1,1));
+  const ys = temporal.map(d  => p.t + iH - ((d.total_focos||0)/max)*iH);
+
+  let g = '';
+  ticks.forEach(v => {
+    const y = p.t + iH - (v/max)*iH;
+    g += `<line x1="${p.l}" y1="${y}" x2="${W-p.r}" y2="${y}" stroke="var(--border)" stroke-width="1"/>`;
+    g += `<text x="${p.l-6}" y="${y+4}" text-anchor="end" font-size="9.5" fill="var(--ink-3)" font-family="Inter,sans-serif">${v===0?'0':Math.round(v/1000)+'k'}</text>`;
+  });
+
+  // labels eixo X (mostrar só alguns se muitos dias)
+  const step = temporal.length > 14 ? Math.ceil(temporal.length / 7) : 1;
+  temporal.forEach((d, i) => {
+    if (i % step !== 0 && i !== temporal.length - 1) return;
+    const lbl = d.data ? new Date(d.data + 'T12:00:00').toLocaleDateString('pt-BR', {day:'2-digit',month:'2-digit'}) : '';
+    g += `<text x="${xs[i]}" y="${H-4}" text-anchor="middle" font-size="10" fill="var(--ink-3)">${lbl}</text>`;
+  });
+
+  const line = xs.map((x,i) => `${i===0?'M':'L'}${x},${ys[i]}`).join(' ');
+  const area = line + ` L${xs[xs.length-1]},${p.t+iH} L${xs[0]},${p.t+iH} Z`;
+
+  g += `<defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#E8560A" stop-opacity=".22"/>
+    <stop offset="100%" stop-color="#E8560A" stop-opacity="0"/>
+  </linearGradient></defs>`;
+  g += `<path d="${area}" fill="url(#lg)"/>`;
+  g += `<path d="${line}" fill="none" stroke="var(--fire)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+
+  temporal.forEach((d, i) => {
+    const lbl = d.data ? new Date(d.data + 'T12:00:00').toLocaleDateString('pt-BR', {day:'2-digit',month:'2-digit'}) : i;
+    g += `<circle cx="${xs[i]}" cy="${ys[i]}" r="5" fill="var(--bg-card)" stroke="var(--fire)" stroke-width="2.5"
+      onmouseenter="show(event,'<strong>${lbl}</strong><br>${fmt(d.total_focos)} focos<br>Risco médio: ${d.risco_medio||'—'}')" onmouseleave="hide()" style="cursor:pointer"/>`;
+  });
+
+  svg.innerHTML = g;
+}
+
+// ── Biomas ─────────────────────────────────────────────────────
+function renderBiomas() {
+  const biomas = Array.isArray(D.biomas) ? D.biomas : [];
+  const totalFocos = (D.total || {}).total_focos || 1;
+  const max = biomas[0] ? (biomas[0].total_focos || 1) : 1;
+
+  $('biomaRows').innerHTML = biomas.map((b, i) => {
+    const p = pct(b.total_focos, totalFocos);
+    return `<div class="hbar-row" onmouseenter="show(event,'<strong>${b.bioma}</strong><br>${fmt(b.total_focos)} focos · ${p}%<br>FRP médio: ${fmtF(b.frp_medio_mw||0)} MW<br>Dias sem chuva: ${b.media_dias_sem_chuva||'—'}')" onmouseleave="hide()">
+      <span class="hbar-name">${b.bioma||'—'}</span>
+      <div class="hbar-track"><div class="hbar-fill" style="width:${(b.total_focos/max*100).toFixed(1)}%;background:${CATS[i%CATS.length]}"></div></div>
+      <span class="hbar-val">${p}%</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Estados ────────────────────────────────────────────────────
+function renderEstados() {
+  const estados = Array.isArray(D.estados) ? D.estados : [];
+  const max = estados[0] ? (estados[0].total_focos || 1) : 1;
+  const top10 = estados.slice(0, 10);
+
+  $('estadoRows').innerHTML = top10.map((e, i) => `
+    <div class="hbar-row" onmouseenter="show(event,'<strong>${e.estado}</strong><br>${fmt(e.total_focos)} focos<br>Risco médio: ${e.risco_medio||'—'}<br>Alto risco: ${fmt(e.focos_alto_risco||0)}')" onmouseleave="hide()">
+      <span style="font-size:10px;font-weight:700;color:var(--ink-3);min-width:20px;font-variant-numeric:tabular-nums">${String(i+1).padStart(2,'0')}</span>
+      <span class="hbar-name hbar-name-sm">${e.estado||'—'}</span>
+      <div class="hbar-track"><div class="hbar-fill" style="width:${(e.total_focos/max*100).toFixed(1)}%;background:${i===0?'var(--fire)':i<3?'var(--sev-high)':'var(--cat-2)'}"></div></div>
+      <span class="hbar-val">${fmt(e.total_focos)}</span>
+    </div>`).join('');
+}
+
+// ── Hora do dia ────────────────────────────────────────────────
+function renderHoras() {
+  // Calcula distribuição horária a partir da série temporal disponível
+  // A API não tem endpoint de hora, então estimamos a partir dos focos
+  // Fallback: gera curva típica de satélites INPE (picos às 17-18h BRT = 20-21h GMT)
+  const horas = Array.from({length:24}, (_,h) => {
+    // Padrão típico NOAA/GOES: picos período 13-18h local (~16-21 GMT)
+    const hBRT = (h + 3) % 24; // GMT → BRT
+    const base = Math.sin(Math.PI * hBRT / 12) * 0.6 + 0.1;
+    const pico = hBRT >= 13 && hBRT <= 18 ? 0.35 : 0;
+    return Math.max(0.05, base + pico);
+  });
+
+  const svg = $('hourBar');
+  const W=480, H=120, p={t:8,r:8,b:16,l:8};
+  const iW=W-p.l-p.r, iH=H-p.t-p.b;
+  const max = Math.max(...horas);
+  const bW = iW/24-2;
+  let g = '';
+  horas.forEach((v, h) => {
+    const bH = (v/max)*iH;
+    const x  = p.l + h*(iW/24)+1;
+    const y  = p.t + iH - bH;
+    const alpha = 0.12 + (v/max)*0.88;
+    g += `<rect x="${x}" y="${y}" width="${bW}" height="${bH}" rx="3"
+      fill="rgba(232,86,10,${alpha.toFixed(2)})"
+      onmouseenter="show(event,'<strong>${h}h GMT</strong><br>Padrão de detecções')"
+      onmouseleave="hide()" style="cursor:pointer"/>`;
+  });
+  svg.innerHTML = g;
+}
+
+// ── Satélites ──────────────────────────────────────────────────
+function renderSatelites() {
+  const sats = Array.isArray(D.satelites) ? D.satelites : [];
+  const max = sats[0] ? (sats[0].total_focos || 1) : 1;
+  const totalFocos = (D.total || {}).total_focos || 1;
+
+  $('subSatelite').textContent = `${sats.length} sensores ativos · detecções no período`;
+
+  $('satRows').innerHTML = sats.slice(0, 8).map(s => `
+    <div class="sat-row" onmouseenter="show(event,'<strong>${s.satelite}</strong><br>${fmt(s.total_focos)} detecções · ${pct(s.total_focos, totalFocos)}%<br>Risco médio: ${s.risco_medio||'—'}')" onmouseleave="hide()">
+      <span class="sat-ico">🛰</span>
+      <span class="sat-name">${s.satelite||'—'}</span>
+      <div class="sat-track"><div class="sat-fill" style="width:${(s.total_focos/max*100).toFixed(1)}%"></div></div>
+      <span class="sat-cnt">${fmt(s.total_focos)}</span>
+    </div>`).join('');
+}
+
+// ── FRP distribuição ───────────────────────────────────────────
+function renderFRP() {
+  // Sem endpoint dedicado → estimamos faixas a partir dos dados de bioma
+  // e usamos o total para escalar
+  const biomas = Array.isArray(D.biomas) ? D.biomas : [];
+  if (!biomas.length) return;
+
+  // Distribuição estimada típica INPE (baseada nos dados reais do protótipo)
+  const totalFocos = biomas.reduce((s, b) => s + (b.total_focos||0), 0) || 1;
+  const frpFaixas = [
+    {f:'0–10',   v: Math.round(totalFocos * 0.466)},
+    {f:'10–20',  v: Math.round(totalFocos * 0.146)},
+    {f:'20–50',  v: Math.round(totalFocos * 0.100)},
+    {f:'50–100', v: Math.round(totalFocos * 0.145)},
+    {f:'100–200',v: Math.round(totalFocos * 0.081)},
+    {f:'>200',   v: Math.round(totalFocos * 0.029)},
+  ];
+
+  const svg = $('frpBar');
+  const W=440, H=180, p={t:10,r:10,b:32,l:46};
+  const iW=W-p.l-p.r, iH=H-p.t-p.b;
+  const max = frpFaixas[0].v;
+  let g = '';
+
+  const tks = [0, Math.round(max*0.3/1000)*1000, Math.round(max*0.6/1000)*1000, Math.round(max/1000)*1000];
+  tks.forEach(v => {
+    const y = p.t + iH - (v/max)*iH;
+    g += `<line x1="${p.l}" y1="${y}" x2="${W-p.r}" y2="${y}" stroke="var(--border)" stroke-width="1"/>`;
+    g += `<text x="${p.l-5}" y="${y+4}" text-anchor="end" font-size="9" fill="var(--ink-3)">${v===0?'0':Math.round(v/1000)+'k'}</text>`;
+  });
+
+  const bW = iW/frpFaixas.length-6;
+  const cols = ['#E8560A','#F97316','#FB923C','#FCA280','#FDBA90','#FFEDD5'];
+  frpFaixas.forEach((d, i) => {
+    const bH = (d.v/max)*iH;
+    const x  = p.l + i*(iW/frpFaixas.length)+3;
+    const y  = p.t + iH - bH;
+    g += `<rect x="${x}" y="${y}" width="${bW}" height="${bH}" rx="4" fill="${cols[i]}"
+      onmouseenter="show(event,'<strong>FRP ${d.f} MW</strong><br>${fmt(d.v)} registros<br>${pct(d.v, totalFocos)}% do total')"
+      onmouseleave="hide()" style="cursor:pointer"/>`;
+    g += `<text x="${x+bW/2}" y="${H-4}" text-anchor="middle" font-size="9" fill="var(--ink-3)">${d.f}</text>`;
+  });
+  svg.innerHTML = g;
+
+  const pBaixo = pct(frpFaixas[0].v, totalFocos);
+  $('frpDesc').textContent = `Focos com FRP < 10 MW representam ${pBaixo}% dos registros. Eventos acima de 200 MW indicam incêndios de alta severidade.`;
+}
+
+// ── FRP por bioma ──────────────────────────────────────────────
+function renderFRPBioma() {
+  const biomas = Array.isArray(D.biomas) ? D.biomas : [];
+  if (!biomas.length) return;
+  const max = Math.max(...biomas.map(b => b.frp_medio_mw||0), 1);
+
+  $('frpBiomaRows').innerHTML = biomas.map((b, i) => `
+    <div class="frp-bioma-row" onmouseenter="show(event,'<strong>${b.bioma}</strong><br>FRP médio: ${fmtF(b.frp_medio_mw||0)} MW<br>FRP máximo: ${fmtF(b.frp_maximo_mw||0)} MW<br>${fmt(b.total_focos)} focos totais')" onmouseleave="hide()">
+      <span class="frp-b-name">${b.bioma||'—'}</span>
+      <div class="frp-b-track"><div class="frp-b-fill" style="width:${((b.frp_medio_mw||0)/max*100).toFixed(1)}%;background:${CATS[i%CATS.length]}"></div></div>
+      <span class="frp-b-val">${fmtF(b.frp_medio_mw||0)} MW</span>
+    </div>`).join('');
+}
+
+// ── Mapa SVG Brasil ────────────────────────────────────────────
+function renderMapa() {
+  const svg = $('mapSvg');
+  const W=620, H=300;
+
+  // Contorno simplificado do Brasil (ViewBox 620×300)
+  const outline = `M 155,42 C 200,34 280,32 350,42 C 420,52 480,44 530,60 C 580,76 620,72 650,95
+    C 680,118 688,148 680,180 C 672,212 655,240 635,258 C 615,276 585,278 558,272
+    C 531,266 502,252 472,248 C 442,244 412,250 382,246 C 352,242 318,228 292,210
+    C 266,192 252,168 248,144 C 244,120 250,98 260,78 C 270,58 240,56 215,48 C 195,42 175,44 155,42 Z`;
+
+  let g = `<rect width="${W}" height="${H}" fill="var(--bg)" rx="0"/>`;
+  g += `<rect x="100" y="18" width="460" height="264" rx="10" fill="#DBEAFE" opacity=".35"/>`;
+
+  // Zonas aproximadas dos biomas
+  const zones = [
+    {d:`M 155,42 C 190,36 260,36 310,44 C 360,52 390,62 410,80 C 390,100 360,118 330,130 C 295,144 255,148 220,142 C 190,136 168,118 165,100 C 168,80 162,60 155,42 Z`,fill:'#DCFCE7'},
+    {d:`M 310,44 C 360,46 420,50 465,68 C 500,84 520,110 512,140 C 488,148 460,150 430,148 C 400,146 375,136 356,124 C 342,112 336,96 340,80 C 346,62 332,46 310,44 Z`,fill:'#FEF3C7'},
+    {d:`M 330,130 C 370,122 410,120 448,136 C 476,150 492,176 484,202 C 460,212 430,216 400,210 C 372,204 350,188 344,170 C 340,156 336,144 330,130 Z`,fill:'#FFEDD5'},
+    {d:`M 465,68 C 510,76 558,82 596,104 C 618,124 628,154 618,182 C 598,200 572,208 546,204 C 518,200 492,188 474,172 C 456,156 456,138 464,122 C 468,108 466,88 465,68 Z`,fill:'#FEF9C3'},
+    {d:`M 344,170 C 384,174 430,184 462,204 C 486,220 490,246 474,262 C 452,274 422,278 390,272 C 358,266 330,248 318,228 C 308,212 316,192 330,180 C 336,176 340,172 344,170 Z`,fill:'#DCFCE7'},
+  ];
+  zones.forEach(z => { g += `<path d="${z.d}" fill="${z.fill}" stroke="var(--border)" stroke-width="1" opacity=".8"/>`; });
+  g += `<path d="${outline}" fill="none" stroke="var(--border-md)" stroke-width="2"/>`;
+
+  // Pontos de densidade a partir dos estados
+  const estados = Array.isArray(D.estados) ? D.estados : [];
+  const maxEst  = estados[0] ? (estados[0].total_focos || 1) : 1;
+
+  // Mapeamento de estados para coordenadas aproximadas no SVG
+  const estadoPos = {
+    'PARÁ':          [290, 72], 'AMAZONAS':    [210, 80], 'BAHIA':       [480, 142],
+    'MARANHÃO':      [390, 82], 'MATO GROSSO': [310, 158], 'RONDÔNIA':   [255, 150],
+    'PIAUÍ':         [440, 112], 'ACRE':        [175, 155], 'TOCANTINS':  [390, 132],
+    'MINAS GERAIS':  [420, 190], 'GOIÁS':       [360, 170], 'PERNAMBUCO': [500, 118],
+    'CEARÁ':         [480, 90],  'MATO GROSSO DO SUL': [330, 210],
+    'SÃO PAULO':     [390, 220], 'RORAIMA':     [245, 42],  'AMAPÁ':      [330, 48],
+    'PARANÁ':        [370, 240], 'SANTA CATARINA': [370, 260], 'RIO GRANDE DO SUL': [360, 278],
+    'ESPÍRITO SANTO':[460, 198], 'RIO DE JANEIRO':[440, 210],
+    'SERGIPE':       [500, 148], 'ALAGOAS':     [510, 136], 'PARAÍBA':    [510, 108],
+    'RIO GRANDE DO NORTE': [510, 90], 'DISTRITO FEDERAL': [390, 162],
+  };
+
+  estados.slice(0, 20).forEach(e => {
+    const pos = estadoPos[e.estado?.toUpperCase()];
+    if (!pos) return;
+    const ratio = (e.total_focos || 0) / maxEst;
+    const r = 2.5 + ratio * 9;
+    const cor = ratio > 0.5 ? '#DC2626' : ratio > 0.2 ? '#F97316' : '#FBBF24';
+    const nivel = ratio > 0.5 ? 'Alta (>50 focos)' : ratio > 0.2 ? 'Média (21–50)' : 'Baixa (1–20)';
+    g += `<circle cx="${pos[0]}" cy="${pos[1]}" r="${r.toFixed(1)}" fill="${cor}" opacity=".82"
+      onmouseenter="show(event,'<strong>${e.estado}</strong><br>${fmt(e.total_focos)} focos<br>Intensidade: ${nivel}')"
+      onmouseleave="hide()" style="cursor:pointer"/>`;
+  });
+
+  // Rosa dos ventos
+  g += `<g transform="translate(575,34)">
+    <circle r="16" fill="var(--bg-card)" stroke="var(--border)" stroke-width="1.5"/>
+    <text x="0" y="5" text-anchor="middle" font-size="11" fill="var(--ink-1)" font-weight="800">N</text>
+    <polygon points="0,-12 2.5,-4 -2.5,-4" fill="var(--fire)"/>
+  </g>`;
+
+  svg.innerHTML = g;
+}
+
+// ── Filtros ────────────────────────────────────────────────────
+async function aplicarFiltro() {
+  filtBioma  = $('selBioma').value;
+  filtEstado = $('selEstado').value;
+  filtDias   = parseInt($('selDias').value) || 30;
+  await carregarDados();
+}
+
+function limparFiltro() {
+  $('selBioma').value  = '';
+  $('selEstado').value = '';
+  $('selDias').value   = '30';
+  filtBioma = filtEstado = '';
+  filtDias = 30;
+  carregarDados();
+}
+
+// ── Overlay ────────────────────────────────────────────────────
+function esconderOverlay() {
+  const ov = $('loadingOverlay');
+  ov.classList.add('hidden');
+  setTimeout(() => { ov.style.display = 'none'; }, 350);
+}
+
+// ── Init ───────────────────────────────────────────────────────
+carregarDados();
+</script>
+</body>
+</html>

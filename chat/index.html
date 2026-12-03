@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDQ-Flow — Assistente IA (MCP)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+<style>
+:root {
+  --bg:        #F0F2F7;
+  --bg-card:   #FFFFFF;
+  --bg-chip:   #E8EBF4;
+  --border:    #DDE2EE;
+  --border-md: #C8CFDF;
+  --ink-1:     #0F1628;
+  --ink-2:     #4A5270;
+  --ink-3:     #8891A8;
+  --fire:      #E8560A;
+  --fire-lt:   #FFF0E8;
+  --ok:        #16A34A;
+  --err:       #DC2626;
+  --warn:      #D97706;
+  --blue:      #2563EB;
+  --purple:    #9333EA;
+  --r:         10px;
+  --r-lg:      14px;
+  --sh:        0 1px 3px rgba(15,22,40,.06), 0 1px 2px rgba(15,22,40,.04);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:        #0D1019;
+    --bg-card:   #161B2C;
+    --bg-chip:   #1E2438;
+    --border:    #242C42;
+    --border-md: #303A52;
+    --ink-1:     #EEF0F8;
+    --ink-2:     #8B94B0;
+    --ink-3:     #5A6480;
+    --fire-lt:   #2A1A0E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:        #0D1019;
+  --bg-card:   #161B2C;
+  --bg-chip:   #1E2438;
+  --border:    #242C42;
+  --border-md: #303A52;
+  --ink-1:     #EEF0F8;
+  --ink-2:     #8B94B0;
+  --ink-3:     #5A6480;
+  --fire-lt:   #2A1A0E;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  background: var(--bg);
+  color: var(--ink-1);
+}
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100vh;
+}
+
+/* Header */
+header {
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon {
+  width: 34px; height: 34px;
+  background: var(--fire);
+  border-radius: 9px;
+  display: grid; place-items: center;
+  font-size: 17px;
+}
+.brand-name { font-size: 15px; font-weight: 800; letter-spacing: -.3px; }
+.brand-sub  { font-size: 11px; color: var(--ink-3); }
+
+.mcp-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: 12px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-chip);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+.dot.ok  { background: var(--ok); }
+.dot.err { background: var(--err); }
+
+.header-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sel, .icon-btn {
+  background: var(--bg);
+  border: 1px solid var(--border-md);
+  border-radius: 8px;
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.icon-btn { background: var(--bg-chip); font-size: 14px; padding: 5px 9px; }
+
+/* Área de mensagens */
+.chat-wrap {
+  overflow-y: auto;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 920px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.banner-warn {
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #F59E0B;
+  border-radius: var(--r);
+  padding: 10px 14px;
+  font-size: 12px;
+  display: none;
+}
+.banner-warn.show { display: block; }
+
+.welcome {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 20px;
+  box-shadow: var(--sh);
+}
+.welcome h2 { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+.welcome p  { font-size: 13px; color: var(--ink-2); margin-bottom: 14px; }
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sug-btn {
+  background: var(--bg-chip);
+  border: 1px solid var(--border-md);
+  color: var(--ink-1);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.sug-btn:hover { border-color: var(--fire); background: var(--fire-lt); }
+
+.msg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 85%;
+}
+.msg.user { align-self: flex-end; align-items: flex-end; }
+.msg.bot  { align-self: flex-start; align-items: flex-start; }
+
+.bubble {
+  padding: 12px 16px;
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh);
+  word-wrap: break-word;
+}
+.msg.user .bubble {
+  background: var(--fire);
+  color: #FFFFFF;
+  border-bottom-right-radius: 4px;
+}
+.msg.bot .bubble {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
+.msg.bot.error .bubble {
+  border-color: var(--err);
+  color: var(--err);
+}
+
+.bubble p { margin-bottom: 8px; }
+.bubble p:last-child { margin-bottom: 0; }
+.bubble ul, .bubble ol { padding-left: 18px; margin: 6px 0; }
+.bubble code {
+  background: var(--bg-chip);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.tools-used {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tool-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-md);
+  background: var(--bg-chip);
+  color: var(--ink-2);
+}
+.tool-tag.focos        { border-color: var(--fire);   color: var(--fire); }
+.tool-tag.espacial     { border-color: var(--ok);     color: var(--ok); }
+.tool-tag.estatisticas { border-color: var(--purple); color: var(--purple); }
+
+/* Composer */
+.composer-bar {
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+  padding: 14px 24px;
+}
+.composer {
+  max-width: 920px;
+  margin: 0 auto;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+textarea {
+  flex: 1;
+  resize: none;
+  min-height: 44px;
+  max-height: 140px;
+  background: var(--bg);
+  border: 1px solid var(--border-md);
+  border-radius: var(--r);
+  padding: 10px 14px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink-1);
+  outline: none;
+}
+textarea:focus { border-color: var(--fire); }
+.send-btn {
+  background: var(--fire);
+  color: #FFFFFF;
+  border: none;
+  border-radius: var(--r);
+  padding: 11px 18px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  height: 44px;
+}
+.send-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.typing {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 0;
+}
+.typing span {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ink-3);
+  animation: blink 1.2s infinite;
+}
+.typing span:nth-child(2) { animation-delay: .2s; }
+.typing span:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%,80%,100%{opacity:.25} 40%{opacity:1} }
+
+@media (max-width: 720px) {
+  header { padding: 10px 14px; }
+  .mcp-pills { margin-left: 0; }
+  .chat-wrap { padding: 14px; }
+  .composer-bar { padding: 10px 14px; }
+  .msg { max-width: 95%; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🔥</div>
+      <div>
+        <div class="brand-name">PDQ-Flow Chat</div>
+        <div class="brand-sub">Assistente IA via MCP (Focos · Espacial · Estatísticas)</div>
+      </div>
+    </div>
+
+    <div class="mcp-pills" id="mcpPills">
+      <span class="pill"><span class="dot" id="dot-focos"></span>mcp-focos</span>
+      <span class="pill"><span class="dot" id="dot-espacial"></span>mcp-espacial</span>
+      <span class="pill"><span class="dot" id="dot-estatisticas"></span>mcp-estatisticas</span>
+    </div>
+
+    <div class="header-right">
+      <select class="sel" id="selModelo" title="Modelo Gemini">
+        <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+        <option value="gemini-3.8-pro">gemini-3.8-pro</option>
+      </select>
+      <button class="icon-btn" onclick="limparConversa()" title="Nova conversa">🗑️</button>
+      <button class="icon-btn" onclick="toggleTema()" title="Alternar tema">🌓</button>
+    </div>
+  </header>
+
+  <main class="chat-wrap" id="chatWrap">
+    <div class="banner-warn" id="bannerWarn">
+      ⚠️ <strong>GOOGLE_API_KEY não configurada.</strong> Adicione sua chave no arquivo <code>.env</code> e reinicie o container <code>chat</code>.
+    </div>
+
+    <div class="welcome" id="welcomeBox">
+      <h2>Converse com os dados do PDQ-Flow</h2>
+      <p>
+        Faça perguntas em linguagem natural. O assistente consulta automaticamente os 3 servidores MCP
+        (<strong>focos</strong>, <strong>espacial</strong> e <strong>estatísticas</strong>) conectados ao PostGIS.
+      </p>
+      <div class="suggestions">
+        <button class="sug-btn" onclick="usarSugestao(this)">Quantos focos existem no banco e qual o período?</button>
+        <button class="sug-btn" onclick="usarSugestao(this)">Quais biomas têm mais focos e qual o FRP médio?</button>
+        <button class="sug-btn" onclick="usarSugestao(this)">Mostre os focos de alto risco mais críticos</button>
+        <button class="sug-btn" onclick="usarSugestao(this)">Existem focos num raio de 100 km de Brasília (-15.78, -47.93)?</button>
+        <button class="sug-btn" onclick="usarSugestao(this)">Quais são os clusters espaciais de queimadas?</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="composer-bar">
+    <form class="composer" onsubmit="enviar(event)">
+      <textarea id="inputMsg" rows="1" placeholder="Pergunte sobre focos, estados, biomas, clusters ou raios..." onkeydown="checarEnter(event)"></textarea>
+      <button class="send-btn" id="btnEnviar" type="submit">Enviar</button>
+    </form>
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let historico = [];
+let enviando = false;
+
+function toggleTema() {
+  const root = document.documentElement;
+  root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+}
+
+function escapeHtml(txt) {
+  return txt
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function formatarMarkdownSimples(txt) {
+  let html = escapeHtml(txt);
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  const linhas = html.split('\n');
+  let out = [];
+  let emLista = false;
+  for (const l of linhas) {
+    if (/^\s*[-*]\s+/.test(l)) {
+      if (!emLista) { out.push('<ul>'); emLista = true; }
+      out.push(`<li>${l.replace(/^\s*[-*]\s+/, '')}</li>`);
+    } else {
+      if (emLista) { out.push('</ul>'); emLista = false; }
+      if (l.trim()) out.push(`<p>${l}</p>`);
+    }
+  }
+  if (emLista) out.push('</ul>');
+  return out.join('');
+}
+
+function adicionarMensagem(tipo, texto, tools = [], erro = false) {
+  const wrap = $('chatWrap');
+  const div = document.createElement('div');
+  div.className = `msg ${tipo}${erro ? ' error' : ''}`;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = tipo === 'user' ? `<p>${escapeHtml(texto)}</p>` : formatarMarkdownSimples(texto);
+  div.appendChild(bubble);
+
+  if (tools && tools.length > 0) {
+    const toolsDiv = document.createElement('div');
+    toolsDiv.className = 'tools-used';
+    tools.forEach(t => {
+      const span = document.createElement('span');
+      span.className = `tool-tag ${t.dominio}`;
+      span.textContent = `🔧 ${t.dominio}:${t.ferramenta}`;
+      span.title = JSON.stringify(t.argumentos || {});
+      toolsDiv.appendChild(span);
+    });
+    div.appendChild(toolsDiv);
+  }
+
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  return div;
+}
+
+function adicionarLoading() {
+  const wrap = $('chatWrap');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.id = 'msgTyping';
+  div.innerHTML = `<div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function removerLoading() {
+  const el = $('msgTyping');
+  if (el) el.remove();
+}
+
+function usarSugestao(btn) {
+  $('inputMsg').value = btn.textContent;
+  enviar();
+}
+
+function checarEnter(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    enviar();
+  }
+}
+
+function limparConversa() {
+  historico = [];
+  const wrap = $('chatWrap');
+  wrap.querySelectorAll('.msg').forEach(m => m.remove());
+  $('welcomeBox').style.display = 'block';
+}
+
+async function carregarStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const data = await r.json();
+
+    $('bannerWarn').classList.toggle('show', !data.api_key_configurada);
+    if (data.modelo_padrao) $('selModelo').value = data.modelo_padrao;
+
+    const svcs = data.servicos_mcp || {};
+    ['focos', 'espacial', 'estatisticas'].forEach(dom => {
+      const dot = $(`dot-${dom}`);
+      if (!dot) return;
+      const info = svcs[dom];
+      dot.className = 'dot ' + (info && info.online ? 'ok' : 'err');
+      dot.parentElement.title = info && info.online
+        ? `${dom}: ${info.ferramentas.join(', ')}`
+        : `${dom}: offline (${info ? info.erro : 'sem resposta'})`;
+    });
+  } catch (e) {
+    console.error('Erro ao checar status:', e);
+  }
+}
+
+async function enviar(e) {
+  if (e) e.preventDefault();
+  if (enviando) return;
+
+  const input = $('inputMsg');
+  const texto = input.value.trim();
+  if (!texto) return;
+
+  $('welcomeBox').style.display = 'none';
+  input.value = '';
+  enviando = true;
+  $('btnEnviar').disabled = true;
+
+  adicionarMensagem('user', texto);
+  adicionarLoading();
+
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: texto,
+        history: historico,
+        model: $('selModelo').value,
+      }),
+    });
+    const data = await r.json();
+    removerLoading();
+
+    if (!r.ok || data.erro) {
+      adicionarMensagem('bot', data.erro || `Erro HTTP ${r.status}`, [], true);
+    } else {
+      adicionarMensagem('bot', data.resposta, data.ferramentas_usadas || []);
+      historico.push({ role: 'user', text: texto });
+      historico.push({ role: 'model', text: data.resposta });
+    }
+  } catch (err) {
+    removerLoading();
+    adicionarMensagem('bot', `Falha de comunicação com o servidor de chat: ${err.message}`, [], true);
+  } finally {
+    enviando = false;
+    $('btnEnviar').disabled = false;
+    input.focus();
+  }
+}
+
+carregarStatus();
+</script>
+</body>
+</html>

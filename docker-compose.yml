@@ -1,12 +1,14 @@
-# PDQ-Flow v1.0 — Docker Compose
+# PDQ-Flow v2.0 — Docker Compose
 # Pipeline de Dados sobre Queimadas
-# Sobe toda a stack v1.0:
-#   banco     → PostgreSQL 16 + PostGIS 3.4 (porta 5432)
-#   pgadmin   → Interface visual do banco (porta 5050)
-#   etl       → Carga automática INPE → PostGIS (diária às 07:00 BRT)
-#   focos     → Serviço de focos individuais (porta 7001)
-#   espacial  → Serviço de consultas espaciais PostGIS (porta 7002)
+# Sobe toda a stack v2.0:
+#   banco        → PostgreSQL 16 + PostGIS 3.4 (porta 5432)
+#   pgadmin      → Interface visual do banco (porta 5050)
+#   etl          → Carga automática INPE → PostGIS (diária às 07:00 BRT)
+#   focos        → Serviço de focos individuais (porta 7001)
+#   espacial     → Serviço de consultas espaciais PostGIS (porta 7002)
 #   estatisticas → Serviço de agregações analíticas (porta 7003)
+#   mcp          → Servidor MCP para integração com LLM (stdio)
+#   dashboard    → Dashboard web interativo (porta 8080)
 
 services:
 
@@ -116,7 +118,96 @@ services:
     networks:
       - rede-pdqflow
 
-# Volumes e Redes 
+  # ── Servidores MCP por domínio (streamable-http) ──────────────
+  mcp-focos:
+    build: ./mcp
+    container_name: pdqflow-mcp-focos
+    hostname: mcp-focos
+    restart: always
+    environment:
+      URL_FOCOS: http://focos:5000
+    volumes:
+      - ./mcp/focos:/mcp
+    ports:
+      - "8101:8000"
+    depends_on:
+      focos:
+        condition: service_started
+    networks:
+      - rede-pdqflow
+
+  mcp-espacial:
+    build: ./mcp
+    container_name: pdqflow-mcp-espacial
+    hostname: mcp-espacial
+    restart: always
+    environment:
+      URL_ESPACIAL: http://espacial:5000
+    volumes:
+      - ./mcp/espacial:/mcp
+    ports:
+      - "8102:8000"
+    depends_on:
+      espacial:
+        condition: service_started
+    networks:
+      - rede-pdqflow
+
+  mcp-estatisticas:
+    build: ./mcp
+    container_name: pdqflow-mcp-estatisticas
+    hostname: mcp-estatisticas
+    restart: always
+    environment:
+      URL_ESTATISTICAS: http://estatisticas:5000
+    volumes:
+      - ./mcp/estatisticas:/mcp
+    ports:
+      - "8103:8000"
+    depends_on:
+      estatisticas:
+        condition: service_started
+    networks:
+      - rede-pdqflow
+
+  # ── Interface Web de Chat IA (cliente MCP + Gemini) ───────────
+  chat:
+    build: ./chat
+    container_name: pdqflow-chat
+    hostname: chat
+    restart: always
+    env_file: .env
+    environment:
+      MCP_FOCOS_URL:        http://mcp-focos:8000/mcp
+      MCP_ESPACIAL_URL:     http://mcp-espacial:8000/mcp
+      MCP_ESTATISTICAS_URL: http://mcp-estatisticas:8000/mcp
+    ports:
+      - "8081:5000"
+    depends_on:
+      mcp-focos:
+        condition: service_started
+      mcp-espacial:
+        condition: service_started
+      mcp-estatisticas:
+        condition: service_started
+    networks:
+      - rede-pdqflow
+
+  # Dashboard web interativo
+  dashboard:
+    image: nginx:1.27-alpine
+    container_name: pdqflow-dashboard
+    hostname: dashboard
+    restart: always
+    volumes:
+      - ./dashboard/index.html:/usr/share/nginx/html/index.html:ro
+      - ./dashboard/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8080:80"
+    networks:
+      - rede-pdqflow
+
+# Volumes e Redes
 volumes:
   pgdata:
 
